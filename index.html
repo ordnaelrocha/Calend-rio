@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendário Profissional 2026</title>
+    <style>
+        :root {
+            --primary-blue: #2563eb;
+            --primary-green: #10b981;
+            --primary-purple: #8b5cf6;
+            --bg-color: #f1f5f9;
+            --mercado-pago: #009ee3;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .themes {
+            display: flex;
+            gap: 10px;
+        }
+
+        .color-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid #eee;
+            transition: 0.2s;
+        }
+
+        .color-dot.active { border-color: #333; }
+        .blue { background: var(--primary-blue); }
+        .green { background: var(--primary-green); }
+        .purple { background: var(--primary-purple); }
+
+        .calendar-header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .calendar-header h2 { margin: 0; font-size: 1.3rem; color: #1e293b; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #94a3b8;
+            padding-bottom: 8px;
+        }
+
+        .day {
+            aspect-ratio: 1/1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            background: #f8fafc;
+            transition: 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .day:hover:not(.empty) { background: #e2e8f0; }
+        .day.empty { background: transparent; cursor: default; }
+
+        .day.selected-blue { background-color: var(--primary-blue) !important; color: white; }
+        .day.selected-green { background-color: var(--primary-green) !important; color: white; }
+        .day.selected-purple { background-color: var(--primary-purple) !important; color: white; }
+        
+        .day.has-note:not([class*="selected-"]) {
+            border-bottom: 3px solid #cbd5e1;
+        }
+
+        .note-section {
+            margin-top: 20px;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 15px;
+            margin-bottom: 20px;
+        }
+
+        .note-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .note-info {
+            font-size: 12px;
+            font-weight: bold;
+            color: #64748b;
+        }
+
+        .btn-delete-note {
+            background: #fee2e2;
+            color: #ef4444;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            display: none;
+        }
+
+        textarea {
+            width: 100%;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 13px;
+            font-family: inherit;
+            box-sizing: border-box;
+            outline: none;
+            resize: none;
+        }
+
+        .cta-container {
+            border-top: 1px solid #f1f5f9;
+            padding-top: 20px;
+            text-align: center;
+        }
+
+        .btn-mercadopago {
+            display: inline-block;
+            background-color: var(--mercado-pago);
+            color: white;
+            text-decoration: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            transition: background 0.3s ease;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .btn-mercadopago:hover {
+            background-color: #0087c2;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="controls">
+        <div class="themes">
+            <div class="color-dot blue active" onclick="setTheme('blue')"></div>
+            <div class="color-dot green" onclick="setTheme('green')"></div>
+            <div class="color-dot purple" onclick="setTheme('purple')"></div>
+        </div>
+        <small style="color: #94a3b8;">Persistente</small>
+    </div>
+
+    <div class="calendar-header">
+        <h2>Maio 2026</h2>
+    </div>
+
+    <div class="grid" id="calendar-grid">
+        <div class="weekday">D</div><div class="weekday">S</div>
+        <div class="weekday">T</div><div class="weekday">Q</div>
+        <div class="weekday">Q</div><div class="weekday">S</div>
+        <div class="weekday">S</div>
+    </div>
+
+    <div class="note-section">
+        <div class="note-header">
+            <div class="note-info" id="note-label">Selecione uma data</div>
+            <button id="btn-del" class="btn-delete-note" onclick="deleteCurrentNote()">Excluir Nota</button>
+        </div>
+        <textarea id="note-input" rows="3" placeholder="Digite sua nota aqui..."></textarea>
+    </div>
+
+    <div class="cta-container">
+        <a href="https://mpago.la/21G5Sgn" target="_blank" class="btn-mercadopago">
+            Contribuir com o Projeto via Mercado Pago
+        </a>
+    </div>
+</div>
+
+<script>
+    const grid = document.getElementById('calendar-grid');
+    const noteInput = document.getElementById('note-input');
+    const noteLabel = document.getElementById('note-label');
+    const btnDel = document.getElementById('btn-del');
+    
+    let activeTheme = 'blue';
+    let currentDay = null;
+
+    // Tenta carregar dados salvos do navegador, se não existir, cria objeto vazio
+    let calendarData = JSON.parse(localStorage.getItem('myCalendar2026')) || {};
+
+    function saveToDisk() {
+        localStorage.setItem('myCalendar2026', JSON.stringify(calendarData));
+    }
+
+    function setTheme(theme) {
+        activeTheme = theme;
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+        document.querySelector('.' + theme).classList.add('active');
+    }
+
+    function render() {
+        const startOffset = 5; // Maio 2026 começa na Sexta
+        const daysInMonth = 31;
+
+        for(let i=0; i<startOffset; i++) {
+            const empty = document.createElement('div');
+            empty.className = 'day empty';
+            grid.appendChild(empty);
+        }
+
+        for(let d=1; d<=daysInMonth; d++) {
+            const dayEl = document.createElement('div');
+            dayEl.className = 'day';
+            dayEl.id = `day-${d}`;
+            dayEl.innerText = d;
+            
+            // Aplica estilos salvos ao carregar
+            if (calendarData[d]) {
+                if (calendarData[d].color) dayEl.classList.add(calendarData[d].color);
+                if (calendarData[d].text && calendarData[d].text.trim() !== "") dayEl.classList.add('has-note');
+            }
+
+            dayEl.onclick = () => selectDay(d, dayEl);
+            grid.appendChild(dayEl);
+        }
+    }
+
+    function selectDay(d, el) {
+        const themeClass = `selected-${activeTheme}`;
+        
+        if (el.classList.contains(themeClass)) {
+            el.classList.remove('selected-blue', 'selected-green', 'selected-purple');
+            if(calendarData[d]) delete calendarData[d].color;
+        } else {
+            el.classList.remove('selected-blue', 'selected-green', 'selected-purple');
+            el.classList.add(themeClass);
+            
+            if(!calendarData[d]) calendarData[d] = { text: "" };
+            calendarData[d].color = themeClass;
+        }
+
+        currentDay = d;
+        noteLabel.innerText = `Dia ${d}:`;
+        btnDel.style.display = 'block';
+        noteInput.value = (calendarData[d] && calendarData[d].text) ? calendarData[d].text : "";
+        noteInput.focus();
+        saveToDisk();
+    }
+
+    noteInput.oninput = () => {
+        if(currentDay) {
+            if(!calendarData[currentDay]) calendarData[currentDay] = { text: "" };
+            calendarData[currentDay].text = noteInput.value;
+            
+            const el = document.getElementById(`day-${currentDay}`);
+            if(noteInput.value.trim() !== "") {
+                el.classList.add('has-note');
+            } else {
+                el.classList.remove('has-note');
+            }
+            saveToDisk(); // Salva toda vez que digitar
+        }
+    };
+
+    function deleteCurrentNote() {
+        if(currentDay && calendarData[currentDay]) {
+            calendarData[currentDay].text = "";
+            noteInput.value = "";
+            document.getElementById(`day-${currentDay}`).classList.remove('has-note');
+            saveToDisk();
+        }
+    }
+
+    render();
+</script>
+
+</body>
+</html>
